@@ -84,11 +84,11 @@ def construct_minmax_query_selreg(region, quality):
         s2celltype = "S2Cell_level13"
 
     query = f"""
-    SELECT (MAX(?val) AS ?datamax) (MIN(?val) AS ?datamin) (SAMPLE(?unit) as ?unit)
+    SELECT (MAX(?val) AS ?datamax) (MIN(?val) AS ?datamin) (SAMPLE(?u) as ?unit)
     WHERE {{VALUES ?county {{ {region_values} }}
             ?amt a dfds:{quality};
                 stad:hasQuantitativeValue [qudt:numericValue ?val];
-                stad:hasQuantitativeValue [qudt:unit ?unit].
+                stad:hasQuantitativeValue [qudt:unit ?u].
             ?amt stad:hasSpatialCoverage ?region.
             ?region rdf:type dfds:{s2celltype};
                 fio:locatedIn [rdfs:label ?county].
@@ -101,11 +101,11 @@ def construct_minmax_query_wkt(wkt_geom, quality):
 
     wkt_text = f"'''<http://www.opengis.net/def/crs/EPSG/8.5/4326>{wkt_geom}'''^^<http://www.opengis.net/ont/geosparql#wktLiteral>"
     query = f"""
-        SELECT (MAX(?val) AS ?datamax) (MIN(?val) AS ?datamin) (SAMPLE(?unit) as ?unit)
+        SELECT (MAX(?val) AS ?datamax) (MIN(?val) AS ?datamin) (SAMPLE(?u) as ?unit)
         WHERE {{
             ?amt a dfds:{quality};
                 stad:hasQuantitativeValue [qudt:numericValue ?val];
-                stad:hasQuantitativeValue [qudt:unit ?unit].
+                stad:hasQuantitativeValue [qudt:unit ?u].
             ?amt stad:hasSpatialCoverage ?region.
             ?region rdf:type dfds:S2Cell_level13;
                 geo:hasGeometry [geo:asWKT ?geom].
@@ -246,11 +246,11 @@ def minmax():
         else:
             s2celltype = "S2Cell_level13"
 
-        select_query = f"""SELECT (MAX(?val) AS ?datamax) (MIN(?val) AS ?datamin) (SAMPLE(?unit) as ?unit) 
+        select_query = f"""SELECT (MAX(?val) AS ?datamax) (MIN(?val) AS ?datamin) (SAMPLE(?u) as ?unit) 
         WHERE {{VALUES ?county {{ {region_values} }}
             ?amt a dfds:{quality};
                 stad:hasQuantitativeValue [qudt:numericValue ?val];
-                stad:hasQuantitativeValue [qudt:unit ?unit].
+                stad:hasQuantitativeValue [qudt:unit ?u].
             ?amt stad:hasSpatialCoverage ?region.
             ?region rdf:type dfds:{s2celltype};
                 fio:locatedIn [rdfs:label ?county].
@@ -263,11 +263,11 @@ def minmax():
         )
 
         select_query = f"""
-        SELECT (MAX(?val) AS ?datamax) (MIN(?val) AS ?datamin) (SAMPLE(?unit) as ?unit)
+        SELECT (MAX(?val) AS ?datamax) (MIN(?val) AS ?datamin) (SAMPLE(?u) as ?unit)
         WHERE {{
             ?amt a dfds:{quality};
                 stad:hasQuantitativeValue [qudt:numericValue ?val];
-                stad:hasQuantitativeValue [qudt:unit ?unit].
+                stad:hasQuantitativeValue [qudt:unit ?u].
             ?amt stad:hasSpatialCoverage ?region.
             ?region rdf:type dfds:S2Cell_level13;
                 geo:hasGeometry [geo:asWKT ?geom].
@@ -1056,6 +1056,7 @@ def get_end_years():
     start_year = int(start_year)
 
     inventoryyear_querystring = f"""PREFIX fio: <http://purl.org/spatialai/fio/v1/core/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
     SELECT DISTINCT ?year
     WHERE {{ 
         ?snapshot a fio:OrganismSnapshot;
@@ -1090,13 +1091,13 @@ def family():
     PREFIX obo: <http://purl.obolibrary.org/obo/>
     PREFIX ncbitaxon: <http://purl.obolibrary.org/obo/ncbitaxon#>
     PREFIX oboInOwl: <http://www.geneontology.org/formats/oboInOwl#>
-    select distinct (SAMPLE(?coname) AS ?cname) (SAMPLE(?scname) AS ?sname) 
-    where{
+    SELECT DISTINCT (SAMPLE(?coname) AS ?cname) (SAMPLE(?scname) AS ?sname) 
+    WHERE {
     ?fam rdfs:subClassOf obo:%s;
          ncbitaxon:has_rank obo:NCBITaxon_family;
          oboInOwl:hasExactSynonym ?coname;
          rdfs:label ?scname.
-    }groupby ?fam order by ASC(?cname)"""
+    } GROUP BY ?fam ORDER BY ASC(?cname)"""
         % clade
     )
 
@@ -1137,7 +1138,7 @@ def genus():
     ?genus ncbitaxon:has_rank obo:NCBITaxon_genus;
          oboInOwl:hasExactSynonym ?coname;
          rdfs:label ?scname.
-    }groupby ?genus order by ASC(?cname) """
+    }GROUP BY ?genus order by ASC(?cname) """
         % famname
     )
 
@@ -1178,7 +1179,7 @@ def species():
     ?spe ncbitaxon:has_rank obo:NCBITaxon_species;
          oboInOwl:hasExactSynonym ?coname;
          rdfs:label ?scname.
-    }groupby ?spe order by ASC(?cname) """
+    }GROUP BY ?spe order by ASC(?cname) """
         % genname
     )
 
@@ -1252,7 +1253,7 @@ def treeclassmap():
             FILTER (?cname = "{cname}" && ?year = "{year}"^^xsd:gYear)
         """
 
-        endquery = "}groupby ?plot ?lat ?lon"
+        endquery = "} GROUP BY ?plot ?lat ?lon"
 
     elif selectedmetric == "abundance":
         selectquery = f"""
@@ -1466,7 +1467,7 @@ def minmaxtree():
 
     end_query = "}"
 
-    select_query = f"""SELECT (MAX(?val) AS ?datamax) (MIN(?val) AS ?datamin) (SAMPLE(?unit) AS ?unit)
+    select_query = f"""SELECT (MAX(?val) AS ?datamax) (MIN(?val) AS ?datamin) (SAMPLE(?u) AS ?unit)
     WHERE {{ 
         ?tree a [ oboInOwl:hasExactSynonym ?cname ] .
         ?snapshot fio:snapshotOf ?tree ;
@@ -1474,7 +1475,7 @@ def minmaxtree():
         		fio:includeRecord ?record.
             ?record stad:hasQualityKind dfds:{quality};
             		stad:hasQuantitativeValue[qudt:numericValue ?val];
-            		stad:hasQuantitativeValue[qudt:unit ?unit].
+            		stad:hasQuantitativeValue[qudt:unit ?u].
         FILTER (?cname = "{cname}" && ?year = "{year}"^^xsd:gYear)
         FILTER(ISNUMERIC(?val)&& ?val != "NaN"^^xsd:float)
     }}"""
@@ -1564,11 +1565,11 @@ def minmaxtreeenv():
         PREFIX geof: <http://www.opengis.net/def/function/geosparql/>"""
 
     select_query = f"""
-    SELECT (MAX(?val) AS ?datamax) (MIN(?val) AS ?datamin) (SAMPLE(?unit) AS ?unit)
+    SELECT (MAX(?val) AS ?datamax) (MIN(?val) AS ?datamin) (SAMPLE(?u) AS ?unit)
     WHERE {{
         ?amt a dfds:{quality};
             stad:hasQuantitativeValue [qudt:numericValue ?val];
-            stad:hasQuantitativeValue [qudt:unit ?unit].
+            stad:hasQuantitativeValue [qudt:unit ?u].
         ?amt stad:hasSpatialCoverage ?region.
         ?region rdf:type dfds:S2Cell_level13.
         }}"""
@@ -1649,7 +1650,7 @@ def treeswithpreferences():
          oboInOwl:hasExactSynonym ?coname.
     ?spe rdfs:subClassOf [owl:onProperty epo:hasEnvironmentalPreferenceSet; owl:hasValue ?envprefset]
     } 
-    GROUPBY ?spe"""
+    GROUP BY ?spe"""
     
     print(trees_querystring)
 
@@ -1908,4 +1909,6 @@ def inject_tasks():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, host="localhost", port=5000)
+    # Uses Railway's dynamic PORT, or falls back to 5000 locally
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
