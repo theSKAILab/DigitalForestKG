@@ -1257,38 +1257,21 @@ def treeclassmap():
 
     elif selectedmetric == "abundance":
         selectquery = f"""
-        SELECT ?plot ?lat ?lon (ROUND((?seltreecount / ?alltreecount) * 100) / 100.0 AS ?treecount)
-        WHERE {{ 
-            ?plt a dfds:FIAPlot ;
-                 rdfs:label ?plot ;
-                 dfds:centroidlatitude ?lat ;
-                 dfds:centroidlongitude ?lon .
-
-            {{
-                SELECT ?plt (COUNT(DISTINCT ?seltree) AS ?seltreecount)
-                WHERE {{
-                    ?seltree a [ oboInOwl:hasExactSynonym ?cname ] ;
-                             fio:locatedIn ?plt .
-                    ?snapshot fio:snapshotOf ?seltree ;
-                              fio:snapshotDate ?year .
-                    FILTER(?cname = "{cname}" && ?year = "{year}"^^xsd:gYear)
-                }}
-                GROUP BY ?plt
-            }}
-
-            {{
-                SELECT ?plt (COUNT(DISTINCT ?alltree) AS ?alltreecount)
-                WHERE {{
-                    ?alltree fio:locatedIn ?plt .
-                    ?tsnapshot fio:snapshotOf ?alltree ;
-                               fio:snapshotDate ?year .
-                    FILTER(?year = "{year}"^^xsd:gYear)
-                }}
-                GROUP BY ?plt
-            }}
+        SELECT ?plot ?lat ?lon (COUNT(DISTINCT ?seltree) AS ?seltreecount)(COUNT(DISTINCT ?alltree) AS ?alltreecount) WHERE {{ 
+    ?plt a dfds:FIAPlot ;
+		rdfs:label ?plot ;
+		dfds:centroidlatitude ?lat ;
+		dfds:centroidlongitude ?lon .
+	?seltree a [ oboInOwl:hasExactSynonym "{cname}" ] ;
+		fio:locatedIn ?plt .
+	?snapshot fio:snapshotOf ?seltree ;
+		fio:snapshotDate "{year}"^^xsd:gYear.
+	?alltree fio:locatedIn ?plt .
+	?tsnapshot fio:snapshotOf ?alltree ;
+		fio:snapshotDate "{year}"^^xsd:gYear.
         """
 
-        endquery = "}"
+        endquery = "} GROUP BY ?plot ?lat ?lon"
 
     queryString = namespace + "\n" + selectquery
 
@@ -1359,7 +1342,11 @@ def treeclassmap():
 
     for result in results["results"]["bindings"]:
         for item in items:
-            res[item].append(result[item]["value"])
+            if item == "treecount" and selectedmetric == "abundance":
+                percent = float(result["seltreecount"]["value"])/float(result["alltreecount"]["value"])
+                res[item].append(percent)
+            else:
+                res[item].append(result[item]["value"])
 
     results_table = pd.DataFrame.from_dict(res, orient="index").transpose()
     results_table["treecount"] = results_table["treecount"].astype(float)

@@ -520,10 +520,18 @@ function renderInventoryMap(data) {
 }
 
 function getTreeCountColor(c) {
+  if (c < 1) {
+  c *= 100;
+  if (c < 5)  return "#004D40";
+  if (c < 11) return "#D81B60";
+  if (c < 26) return "#FF7D00";
+  if (c < 51) return "#FFA500";
+} else {
   if (c < 3)  return "#004D40";
   if (c < 10) return "#D81B60";
   if (c < 20) return "#FF7D00";
   if (c < 50) return "#FFA500";
+}
   return "#01019B";
 }
 
@@ -603,20 +611,30 @@ function addCountyOverlay(layers) {
 }
 
 function buildInventoryLegend(treedata) {
+  const intranges = ["1-2","3-9","10-19","20-49","50+"];
+  const franges = ["<5%", "5-10%", "11-25%","26-50%", ">50%"];
+  let ranges = intranges;
+  let tmin = 0.0;
+  let tmax = 0.0;
   const counts = treedata.features.map(f => f.properties.treecount);
-  const tmin = Math.min(...counts);
-  const tmax = Math.max(...counts);
-
+  if (counts[0] < 1){
+     tmin = Math.round(Math.min(...counts)*1000)/1000;
+     tmax = Math.round(Math.max(...counts)*1000)/1000;
+     ranges = franges;
+  } else {
+     tmin = Math.min(...counts);
+     tmax = Math.max(...counts);
+  }
   const legend = document.createElement("div");
   legend.id = "map-legend";
   legend.style.cssText = "position:absolute;bottom:1rem;left:1rem;background:rgba(255,255,255,0.92);padding:0.5rem 0.75rem;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,0.2);font-size:0.85rem;z-index:1000;";
   legend.innerHTML = `
     <h6 style="margin:0 0 0.25rem 0;">${selectedYearFrom}–${selectedYearTo}: ${selectedTaxonLabel || selectedTaxonName}</h6>
-    <div><span style="background-color:#004D40;width:20px;height:10px;display:inline-block;"></span> 1–2</div>
-    <div><span style="background-color:#D81B60;width:20px;height:10px;display:inline-block;"></span> 3–9</div>
-    <div><span style="background-color:#FF7D00;width:20px;height:10px;display:inline-block;"></span> 10–19</div>
-    <div><span style="background-color:#FFA500;width:20px;height:10px;display:inline-block;"></span> 20–49</div>
-    <div><span style="background-color:#01019B;width:20px;height:10px;display:inline-block;"></span> 50+</div>
+    <div><span style="background-color:#004D40;width:20px;height:10px;display:inline-block;"></span> ${ranges[0]}</div>
+    <div><span style="background-color:#D81B60;width:20px;height:10px;display:inline-block;"></span> ${ranges[1]}</div>
+    <div><span style="background-color:#FF7D00;width:20px;height:10px;display:inline-block;"></span> ${ranges[2]}</div>
+    <div><span style="background-color:#FFA500;width:20px;height:10px;display:inline-block;"></span> ${ranges[3]}</div>
+    <div><span style="background-color:#01019B;width:20px;height:10px;display:inline-block;"></span> ${ranges[4]}</div>
     <div style="margin-top:0.25rem;font-size:0.75rem;color:#555;">Range: ${tmin} – ${tmax}</div>
   `;
   document.getElementById("visElement").appendChild(legend);
